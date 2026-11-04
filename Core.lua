@@ -117,7 +117,9 @@ ns.defaults = {
 
     -- Which mouse stroke bindings fire on.
     --   "auto" (default) press, unless the unit menu is bound -- the one action
-    --          with no press-stroke equivalent. Casting stays responsive.
+    --          with no press-stroke equivalent. When Blizzard's click bindings
+    --          own the menu (retail-engine clients) it always counts as bound,
+    --          so auto means release there.
     --   "down" always press. Fastest; the unit menu will not work.
     --   "up"   always release. Everything works, casts land a touch later.
     --   "both" register both strokes. Untested on any client; spells may fire

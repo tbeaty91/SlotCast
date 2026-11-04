@@ -414,6 +414,14 @@ function ns.ClickStroke()
     for _, value in pairs(ns.db.binds) do
         if type(value) == "string" and NEEDS_RELEASE[value] then return "up" end
     end
+
+    -- When Blizzard's click bindings own the unit menu, the menu is bound
+    -- THERE, not in ns.db.binds -- so the loop above never sees it, and every
+    -- managed frame used to go to press-stroke and silently lose right-click
+    -- (and Blizzard's click-to-target), which also run on release. Found
+    -- live on WoW Forever launch day. The menu is always reachable through
+    -- Blizzard's bindings, so treat it as bound.
+    if ns.BlizzardOwns("menu") then return "up" end
     return "down"
 end
 
