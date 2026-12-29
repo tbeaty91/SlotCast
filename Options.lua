@@ -877,11 +877,26 @@ end
 -- stays registered so the addon is still discoverable in the AddOns tab.
 ------------------------------------------------------------------------------
 
+-- Blizzard's Settings canvas is shorter than the panel's CONTENT_H, so the
+-- bottom of the left column (the Extras checkboxes) fell off the page there.
+-- Scale the whole panel down to fit whatever host is showing it; the
+-- standalone window is built to CONTENT size, so it stays at 1.
+local function FitToHost(host)
+    if not panel or panel:GetParent() ~= host then return end
+    local w, h = host:GetWidth() or 0, host:GetHeight() or 0
+    local scale = 1
+    if w > 0 and h > 0 then
+        scale = math.min(1, w / CONTENT_W, h / CONTENT_H)
+    end
+    panel:SetScale(math.max(scale, 0.5))
+end
+
 local function AttachTo(host)
     if not panel then return end
     panel:SetParent(host)
     panel:ClearAllPoints()
     panel:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    FitToHost(host)
     panel:Show()
     Options.RefreshDisplay()
 end
@@ -1128,6 +1143,9 @@ function Options.Init()
         if standalone then standalone:Hide() end
         AttachTo(self)
     end)
+    -- The canvas is sized by Settings after it is shown, and again whenever
+    -- the Settings window resizes.
+    settingsHost:SetScript("OnSizeChanged", FitToHost)
 
     if Settings and Settings.RegisterCanvasLayoutCategory then
         local ok, result = pcall(Settings.RegisterCanvasLayoutCategory, settingsHost, "SlotCast")

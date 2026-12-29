@@ -525,6 +525,16 @@ local function ProbeClickBindings()
                     for k, v in pairs(entry) do keys[#keys + 1] = ("%s=%s(%s)"):format(tostring(k), tostring(v), type(v)) end
                     table.sort(keys)
                     addf("    [%s] %s", i, table.concat(keys, " "))
+                    -- How the modifier mask reads, and what SlotCast makes of it.
+                    local toStr = Lookup("C_ClickBindings.GetStringFromModifiers")
+                    if type(toStr) == "function" and entry.modifiers then
+                        local okStr, str = pcall(toStr, entry.modifiers)
+                        addf("        modifiers %s -> [%s]", tostring(entry.modifiers), okStr and tostring(str) or ("ERROR " .. tostring(str)))
+                    end
+                end
+                local list = ns.Conflicts and ns.Conflicts.GetBindings and ns.Conflicts.GetBindings()
+                for _, b in ipairs(list or {}) do
+                    addf("    SlotCast reads: %s = %s", tostring(b.text), tostring(b.action))
                 end
             end
         end
