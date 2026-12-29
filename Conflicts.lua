@@ -321,39 +321,42 @@ local function ShowSpellBookBeside()
     end
 end
 
-local function OpenClickBindings()
-    -- Already open: done. Checked first because the preferred route is a
-    -- TOGGLE, and calling it now would close the window instead.
+local function ClickBindingsShown()
     local frame = _G.ClickBindingFrame
-    if frame and frame.IsShown and frame:IsShown() then return true, "already open" end
+    return frame and frame.IsShown and frame:IsShown() and true or false
+end
 
-    -- Blizzard's own opener. It load-on-demands Blizzard_ClickBindingUI, which
-    -- is why poking ClickBindingFrame directly can find nothing to show, and it
-    -- is a plain function call -- no borrowing the chat box.
-    if type(_G.ToggleClickBindingFrame) == "function" then
-        if pcall(_G.ToggleClickBindingFrame) then return true, "ToggleClickBindingFrame" end
-    end
-
-    -- The slash command next: it survives the function being renamed.
-    local ok, how = RunSlashCommand("/clickcasting")
-    if ok then return true, how end
+-- Routes in order of how reliably they work in game. Typing /cc was found to
+-- be the most dependable on WoW Forever (2026-12-29); the function call and
+-- /clickcasting routes "succeeded" without the window actually appearing. So
+-- every route has to PROVE it worked: the window must be shown afterwards, or
+-- we fall through to the next one. Checking after each route also stops a
+-- later toggle from closing a window an earlier route did open.
+local function OpenClickBindings()
+    -- Already open: done. Checked first because most routes are TOGGLES, and
+    -- running one now would close the window instead.
+    if ClickBindingsShown() then return true, "already open" end
 
     local attempts = {
+        { "/cc", function() return RunSlashCommand("/cc") end },
+        { "/clickcasting", function() return RunSlashCommand("/clickcasting") end },
+        -- Load-on-demands Blizzard_ClickBindingUI, which is why showing
+        -- ClickBindingFrame directly can find nothing to show.
+        { "ToggleClickBindingFrame", function()
+            if type(_G.ToggleClickBindingFrame) == "function" then
+                _G.ToggleClickBindingFrame() return true
+            end
+        end },
         { "ClickBindingFrame", function()
             if _G.ClickBindingFrame then _G.ClickBindingFrame:Show() return true end
-        end },
-        { "PlayerSpellsUtil", function()
-            local util = _G.PlayerSpellsUtil
-            if util and util.TogglePlayerSpellsFrame then util.TogglePlayerSpellsFrame() return true end
-        end },
-        { "ToggleSpellBook", function()
-            if _G.ToggleSpellBook then _G.ToggleSpellBook("spell") return true end
         end },
     }
 
     for _, attempt in ipairs(attempts) do
-        local okAttempt, opened = pcall(attempt[2])
-        if okAttempt and opened then return true, attempt[1] end
+        local okAttempt, ran, how = pcall(attempt[2])
+        if okAttempt and ran and ClickBindingsShown() then
+            return true, how and (attempt[1] .. " via " .. how) or attempt[1]
+        end
     end
     return false
 end
@@ -398,7 +401,7 @@ function Conflicts.ExplainManualBinding(combo, action)
         }, "\n")
     else
         body = table.concat({
-            "Couldn't open it from here. Type |cffffcc00/clickcasting|r to open it yourself.",
+            "Couldn't open it from here. Type |cffffcc00/cc|r to open it yourself.",
             "",
             "Bind |cffffffffONLY|r these two there:",
             "     |cffffcc00Target Unit Frame|r",
@@ -413,11 +416,11 @@ function Conflicts.ExplainManualBinding(combo, action)
     if ns.ShowNotice then
         ns.ShowNotice("Bind these in WoW's Click Bindings", body, "hideClickcastingNotice")
     else
-        ns.Print("Bind Target Unit Frame and Open Context Menu in /clickcasting, then Save.")
+        ns.Print("Bind Target Unit Frame and Open Context Menu in /cc, then Save.")
     end
 
     if not opened then
-        ns.Warn("Could not open Click Bindings - type |cffffff00/clickcasting|r.")
+        ns.Warn("Could not open Click Bindings - type |cffffff00/cc|r.")
     end
 
     return opened, how

@@ -879,8 +879,10 @@ function Probe.Check(forceChat, frameName)
 
     -- How reachable is the Click Bindings UI? A command can be a SLASH_ global,
     -- a SecureCmdList entry, or known only to the chat parser.
-    local _, how = ns.FindSlashHandler("/clickcasting")
-    addf("  /clickcasting handler: %s", how or "not a SLASH_ global")
+    for _, cmd in ipairs({ "/cc", "/clickcasting" }) do
+        local _, how = ns.FindSlashHandler(cmd)
+        addf("  %s handler: %s", cmd, how or "not a SLASH_ global")
+    end
     ReportAPI("ToggleClickBindingFrame")
     ReportAPI("ChatEdit_SendText")
     ReportAPI("ChatFrame1EditBox")
